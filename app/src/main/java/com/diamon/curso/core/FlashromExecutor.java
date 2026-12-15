@@ -18,9 +18,9 @@ import java.util.concurrent.Executors;
 public class FlashromExecutor {
     private static final String TAG = "FlashromExecutor";
 
-    // JNI: duplica el FD USB sin O_CLOEXEC para que sea heredable por procesos hijos
+    // JNI: duplicates the USB FD without O_CLOEXEC so child processes can inherit it
     private static native int dupFdForChild(int fd);
-    // JNI: cierra el FD duplicado tras finalizar flashrom
+    // JNI: closes the duplicated FD after flashrom finishes
     private static native void closeDupedFd(int fd);
 
     // Native process control to bypass ProcessBuilder FD closure
@@ -114,67 +114,21 @@ public class FlashromExecutor {
                 currentPid = childPid;
             }
 
-            boolean multipleChipsFound = false;
-            List<String> suggestedChips = new ArrayList<>();
+            ChipOutputParser chipParser = new ChipOutputParser();
 
             try (android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.adoptFd(readFd);
                  java.io.FileInputStream fis = new java.io.FileInputStream(pfd.getFileDescriptor());
                  InputStreamReader reader = new InputStreamReader(fis, "UTF-8")) {
-                
+
                 char[] buffer = new char[512];
                 int charsRead;
-                StringBuilder lineCollector = new StringBuilder();
-                
+
                 while ((charsRead = reader.read(buffer)) != -1) {
                     String chunk = new String(buffer, 0, charsRead);
                     callback.onProcessOutput(chunk);
-                    
-                    for (int i = 0; i < chunk.length(); i++) {
-                        char c = chunk.charAt(i);
-                        if (c == '\n' || c == '\r') {
-                            if (lineCollector.length() > 0) {
-                                String line = lineCollector.toString();
-                                // Collect every "Found ... flash chip "NAME"" line
-                                // unconditionally. flashrom prints those BEFORE the
-                                // "Multiple flash chip definitions match" line, so
-                                // gating them on multipleChipsFound (as this used to)
-                                // meant the list was always empty and the chip picker
-                                // never appeared.
-                                if (line.startsWith("Found ") && line.contains("flash chip")) {
-                                    int startQuote = line.indexOf('"');
-                                    int endQuote = line.indexOf('"', startQuote + 1);
-                                    if (startQuote != -1 && endQuote != -1) {
-                                        String name = line.substring(startQuote + 1, endQuote);
-                                        if (!name.isEmpty() && !suggestedChips.contains(name)) {
-                                            suggestedChips.add(name);
-                                        }
-                                    }
-                                }
-                                if (line.contains("Multiple flash chip definitions match")) {
-                                    multipleChipsFound = true;
-                                    // Belt and braces: this line also lists the
-                                    // candidates in quotes, so parse them too in case
-                                    // the "Found" lines were formatted differently.
-                                    int from = line.indexOf(':');
-                                    while (from != -1) {
-                                        int s = line.indexOf('"', from + 1);
-                                        if (s == -1) break;
-                                        int e = line.indexOf('"', s + 1);
-                                        if (e == -1) break;
-                                        String name = line.substring(s + 1, e);
-                                        if (!name.isEmpty() && !suggestedChips.contains(name)) {
-                                            suggestedChips.add(name);
-                                        }
-                                        from = e;
-                                    }
-                                }
-                                lineCollector.setLength(0);
-                            }
-                        } else {
-                            lineCollector.append(c);
-                        }
-                    }
+                    chipParser.feed(chunk);
                 }
+                chipParser.finish();
             }
 
             int exitCode = waitForNativeProcess(childPid);
@@ -182,16 +136,16 @@ public class FlashromExecutor {
                 currentPid = -1;
             }
 
-            if (exitCode != 0 && multipleChipsFound && !suggestedChips.isEmpty()) {
-                callback.onAmbiguityDetected(args, suggestedChips);
+            if (exitCode != 0 && chipParser.isMultipleChipsFound() && !chipParser.getSuggestedChips().isEmpty()) {
+                callback.onAmbiguityDetected(args, new ArrayList<>(chipParser.getSuggestedChips()));
                 return;
             }
 
             callback.onProcessFinished(exitCode, args);
 
         } catch (Exception e) {
-            Log.e(TAG, "Error fatal ejecutando flashrom", e);
-            callback.log("[CRITICAL] Proceso nativo falló: " + e.getMessage());
+            Log.e(TAG, "Fatal error running flashrom", e);
+            callback.log(context.getString(R.string.str_log_err_native_process_failed, e.getMessage()));
             callback.log(stackTrace(e));
             synchronized (this) {
                 currentPid = -1;
@@ -200,7 +154,7 @@ public class FlashromExecutor {
         } finally {
             if (inheritableFd >= 0) {
                 closeDupedFd(inheritableFd);
-                Log.i(TAG, "FD duplicado " + inheritableFd + " cerrado");
+                Log.i(TAG, "Duplicated FD " + inheritableFd + " closed");
             }
         }
     }

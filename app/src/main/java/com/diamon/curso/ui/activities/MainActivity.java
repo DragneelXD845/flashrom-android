@@ -462,7 +462,7 @@ public class MainActivity extends AppCompatActivity {
             layoutLoading.setVisibility(View.GONE);
             log(getString(R.string.str_log_resources_verified));
 
-            // Verificación silenciosa en background (solo repara enlaces/pci.ids si faltan)
+            // Verificación silenciosa en background (solo repara enlaces nativos si faltan)
             executor.execute(() -> {
                 // Limpieza de directorios erróneos
                 File buggedDir = new File(getFilesDir(), "usr/usr");

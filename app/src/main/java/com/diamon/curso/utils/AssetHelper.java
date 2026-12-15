@@ -54,15 +54,6 @@ public class AssetHelper {
             return linked;
         }
 
-        // Reparación mínima de recursos críticos del runtime compilado (no
-        // ejecutables).
-        AssetManager assetManager = context.getAssets();
-        File pciIdsTarget = new File(usrDir, "share/pci.ids.gz");
-        if (!pciIdsTarget.exists() && !copyCriticalPciIds(assetManager, runtimeRoot, pciIdsTarget)) {
-            Log.e(TAG, "Fallo al reparar pci.ids.gz");
-            return false;
-        }
-
         boolean ok = ensureNativeToolLinks(context);
         long duration = System.currentTimeMillis() - start;
         Log.i(TAG, "ensureRuntimeReady (reparación) completado en " + duration + "ms. Resultado: " + ok);
@@ -168,12 +159,6 @@ public class AssetHelper {
 
     private static boolean copyAssetFile(AssetManager assetManager, String assetPath, File destDir) {
         String fileName = assetPath.substring(assetPath.lastIndexOf('/') + 1);
-        if (assetPath.endsWith("/share/pci.ids")) {
-            // En algunos empaquetados Android, pci.ids.gz puede quedar listado como
-            // pci.ids.
-            // Conservamos el nombre runtime esperado por pciutils/flashrom.
-            fileName = "pci.ids.gz";
-        }
         File destFile = new File(destDir, fileName);
 
         // Si el archivo ya existe, omitir
@@ -234,30 +219,6 @@ public class AssetHelper {
 
         Log.w(TAG,
                 "areAssetsExtracted: Hubo una inconsistencia de caché (posible reinstalación). Forzando re-extracción.");
-        return false;
-    }
-
-    private static boolean copyCriticalPciIds(AssetManager assetManager, String runtimeRoot, File target) {
-        String[] candidates = new String[] {
-                runtimeRoot + "/share/pci.ids.gz",
-                runtimeRoot + "/share/pci.ids"
-        };
-
-        File parent = target.getParentFile();
-        if (parent == null) {
-            return false;
-        }
-
-        for (String candidate : candidates) {
-            try (InputStream ignored = assetManager.open(candidate)) {
-                Log.i(TAG, "Copiando pci.ids crítico desde asset: " + candidate);
-                return copyAssetFile(assetManager, candidate, parent);
-            } catch (IOException ignored) {
-                // Intentar siguiente candidato
-            }
-        }
-
-        Log.e(TAG, "No se encontró pci.ids(.gz) en assets para reconstruir runtime crítico.");
         return false;
     }
 

@@ -12,8 +12,12 @@ if (keystorePropertiesFile.exists()) {
 
 android {
 
-      // Redirigir la carpeta build a /tmp
-    project.layout.buildDirectory.set(file("/tmp/flashrom"))
+    // Optional: set FLASHROM_BUILD_DIR to redirect the build output (e.g. to a tmpfs).
+    // Unset, the build goes to the default app/build.
+    def customBuildDir = System.getenv("FLASHROM_BUILD_DIR")
+    if (customBuildDir) {
+        project.layout.buildDirectory.set(file(customBuildDir))
+    }
     namespace 'com.diamon.curso'
     compileSdk {
         version = release(37)
