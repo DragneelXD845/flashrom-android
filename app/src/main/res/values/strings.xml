@@ -178,6 +178,7 @@
     <string name="str_log_process_aborted">\n[PROCESS ABORTED BY USER]\n</string>
     <string name="str_log_err_stop_native_process">[ERROR] Failed to stop native process: %1$s</string>
     <string name="str_log_err_start_native_process">[ERROR] Failed to start native process.</string>
+    <string name="str_log_err_native_process_failed">[CRITICAL] Native process failed: %1$s</string>
     <string name="str_usb_permission_denied">USB permission denied.</string>
     <string name="str_usb_physically_disconnected">USB device physically disconnected.</string>
     <string name="str_no_usb_detected">No USB device detected.</string>

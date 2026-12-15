@@ -5,9 +5,11 @@ updates:
     schedule:
       interval: "weekly"
     groups:
-      kotlin:
-        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
       androidx:
         patterns: ["androidx.*"]
       agp:
         patterns: ["com.android.*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

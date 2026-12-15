@@ -6,7 +6,7 @@ CH341A or similar USB programmer plugged in over OTG.
 
 The usual way to recover a laptop with a dead BIOS is to sit a second working
 laptop next to it, plug the programmer into that, and run flashrom. This does the
-same job with a phone instead, It runs the genuine flashrom binary compiled for arm64, not a
+same job with a phone instead. It runs the genuine flashrom binary compiled for arm64, not a
 reimplementation, so chip detection and the erase and write logic behave the way
 they do on a desktop.
 
@@ -62,9 +62,12 @@ NDK 30.0.16248370 and CMake 4.1.2. Point `local.properties` at your SDK, then:
 
 For a signed release, create `keystore.properties` in the project root with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run
-`./gradlew assembleRelease`. Note that `app/build.gradle` redirects the build
-directory to `/tmp/flashrom`, so that is where the APK lands rather than
-`app/build`.
+`./gradlew assembleRelease`. The APK lands in `app/build/outputs/apk/`. To redirect build output
+elsewhere (for example a tmpfs), set the `FLASHROM_BUILD_DIR` environment
+variable before running Gradle.
+
+Unit tests run with `./gradlew testDebugUnitTest`, and GitHub Actions builds the
+debug APK and runs them on every push and pull request.
 
 ### Rebuilding the native libraries
 
@@ -114,8 +117,8 @@ offers to launch this app every time any USB serial adapter is plugged in.
 After a read or a write, a second probe will often fail until the app is closed
 and the programmer reattached. The app holds one `UsbDeviceConnection` open for its
 whole lifetime and each flashrom process gets a duplicate of that file descriptor,
-so the programmer is never re-enumerated between runs,Simple fix after doing a read or write
-if you need to r/w again simply unplug the device and replug it in.
+so the programmer is never re-enumerated between runs. The workaround: after a read or write, if you need to
+read or write again, unplug the programmer and plug it back in.
 
 Read and load share one file. `READ CHIP` writes to `bios.bin` in the app's private
 storage and `LOAD ROM` writes the file you pick to that same path, so importing an
