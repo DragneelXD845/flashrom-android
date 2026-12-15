@@ -15,9 +15,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.diamon.curso.R;
 import com.diamon.curso.utils.WindowInsetsHelper;
+import com.diamon.curso.utils.HashUtil;
 
 import java.io.InputStream;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -138,27 +138,12 @@ public class Sha256Activity extends AppCompatActivity {
 
     /** Streams the file through SHA-256 so size does not matter. */
     private String sha256Stream(Uri uri, long[] sizeOut) throws Exception {
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        long total = 0;
         try (InputStream is = getContentResolver().openInputStream(uri)) {
             if (is == null) {
                 throw new IllegalStateException("cannot open");
             }
-            byte[] buf = new byte[1 << 16];
-            int n;
-            while ((n = is.read(buf)) != -1) {
-                md.update(buf, 0, n);
-                total += n;
-            }
+            return HashUtil.sha256(is, sizeOut);
         }
-        sizeOut[0] = total;
-        byte[] digest = md.digest();
-        StringBuilder sb = new StringBuilder(digest.length * 2);
-        for (byte b : digest) {
-            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
-            sb.append(Character.forDigit(b & 0xF, 16));
-        }
-        return sb.toString();
     }
 
     private String queryName(Uri uri) {

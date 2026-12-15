@@ -69,6 +69,13 @@ variable before running Gradle.
 Unit tests run with `./gradlew testDebugUnitTest`, and GitHub Actions builds the
 debug APK and runs them on every push and pull request.
 
+Pushing a tag such as `v1.8.2` builds a signed release APK and attaches it, with a
+`SHA256SUMS.txt`, to a GitHub release. It needs the repository secrets
+`SIGNING_KEYSTORE_BASE64` (the keystore, base64 encoded), `SIGNING_STORE_PASSWORD`,
+`SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. `minifyEnabled` is still off for
+release builds: the app calls native code through JNI by class name, and shrinking
+needs keep rules that have to be checked on a device first.
+
 ### Rebuilding the native libraries
 
 The prebuilt `.so` files in `app/src/main/jniLibs/arm64-v8a/` can be regenerated
@@ -131,8 +138,9 @@ read out to real storage. `WRITE` asks for confirmation, and warns when this chi
 has not been read in the session or when verification after write is turned off.
 
 Flashrom needs a chip definition when several match, which is common on Winbond
-parts. The picker handles this, but it asks again on every operation because the
-buttons pass fixed arguments with no `-c`.
+parts. The picker handles this and the app remembers the choice (as `-c`) for
+read, write, verify and erase until you press `IDENTIFY CHIP`, change programmer
+or reconnect the device.
 
 <p align="center">
   <img src="flashrom.jpg" alt="The app running on a phone with a CH341A programmer and SOIC-8 clip attached over OTG" width="360">
