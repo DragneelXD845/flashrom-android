@@ -244,4 +244,18 @@
     <string name="str_sha256_all_match">All %1$d dumps identical</string>
     <string name="str_sha256_groups">%1$d dumps, %2$d different hashes</string>
     <string name="str_sha256_menu">SHA-256 Checksums</string>
+    <string name="str_confirm_write_title">⚠ Confirm Chip Write</string>
+    <string name="str_confirm_write_msg">This will WRITE %1$s (%2$s) to the chip using %3$s.\n\nThe current chip contents will be overwritten. Do not unplug the programmer or close the app until it finishes.</string>
+    <string name="str_confirm_write_no_backup">\n\nThis chip has not been read in this session, so you have no backup of it. Consider cancelling and using READ CHIP first.</string>
+    <string name="str_confirm_write_no_verify">\n\nVerification after write is turned OFF.</string>
+    <string name="str_yes_write">Yes, Write</string>
+    <string name="str_confirm_overwrite_dump_title">Unsaved chip dump</string>
+    <string name="str_confirm_overwrite_dump_msg">The last chip read has not been saved with SAVE ROM. Reading again will overwrite it.\n\nContinue?</string>
+    <string name="str_confirm_clear_dump_msg">The last chip read has not been saved with SAVE ROM. Deleting the temporary files will erase it.\n\nContinue?</string>
+    <string name="str_confirm_exit_dump_msg">The last chip read has not been saved with SAVE ROM. Leaving the app will delete it.</string>
+    <string name="str_yes_overwrite">Overwrite</string>
+    <string name="str_yes_delete_files">Delete</string>
+    <string name="str_save_rom_now">Save ROM</string>
+    <string name="str_exit_anyway">Exit anyway</string>
+    <string name="str_log_warn_usb_refresh_failed">[WARN] Could not reopen the USB connection; using the existing one.</string>
 </resources>

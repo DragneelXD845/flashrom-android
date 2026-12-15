@@ -244,4 +244,18 @@
     <string name="str_sha256_all_match">Los %1$d volcados son idénticos</string>
     <string name="str_sha256_groups">%1$d volcados, %2$d hashes distintos</string>
     <string name="str_sha256_menu">Sumas SHA-256</string>
+    <string name="str_confirm_write_title">⚠ Confirmar Escritura de Chip</string>
+    <string name="str_confirm_write_msg">Se ESCRIBIRÁ %1$s (%2$s) en el chip usando %3$s.\n\nEl contenido actual del chip se sobrescribirá. No desconectes el programador ni cierres la app hasta que termine.</string>
+    <string name="str_confirm_write_no_backup">\n\nEste chip no se ha leído en esta sesión, así que no tienes respaldo. Considera cancelar y usar Leer Chip primero.</string>
+    <string name="str_confirm_write_no_verify">\n\nLa verificación después de escribir está DESACTIVADA.</string>
+    <string name="str_yes_write">Sí, Escribir</string>
+    <string name="str_confirm_overwrite_dump_title">Volcado del chip sin guardar</string>
+    <string name="str_confirm_overwrite_dump_msg">La última lectura del chip no se ha guardado con Guardar ROM. Leer de nuevo la sobrescribirá.\n\n¿Continuar?</string>
+    <string name="str_confirm_clear_dump_msg">La última lectura del chip no se ha guardado con Guardar ROM. Borrar los archivos temporales la eliminará.\n\n¿Continuar?</string>
+    <string name="str_confirm_exit_dump_msg">La última lectura del chip no se ha guardado con Guardar ROM. Al salir de la app se eliminará.</string>
+    <string name="str_yes_overwrite">Sobrescribir</string>
+    <string name="str_yes_delete_files">Borrar</string>
+    <string name="str_save_rom_now">Guardar ROM</string>
+    <string name="str_exit_anyway">Salir de todos modos</string>
+    <string name="str_log_warn_usb_refresh_failed">[WARN] No se pudo reabrir la conexión USB; se usa la existente.</string>
 </resources>
