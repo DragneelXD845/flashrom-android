@@ -16,13 +16,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Only accept the SDK licenses. AGP then downloads the platform,
+      # build-tools, NDK and CMake that app/build.gradle asks for. Listing
+      # them for sdkmanager failed: "platforms;android-37" is not a package id.
       - uses: android-actions/setup-android@v3
         with:
-          packages: >-
-            platforms;android-37
-            build-tools;37.0.0
-            ndk;30.0.16248370
-            cmake;4.1.2
+          packages: ''
 
       - uses: gradle/actions/setup-gradle@v4
 
