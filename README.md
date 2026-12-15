@@ -114,16 +114,21 @@ offers to launch this app every time any USB serial adapter is plugged in.
 
 ## Known issues
 
-After a read or a write, a second probe will often fail until the app is closed
-and the programmer reattached. The app holds one `UsbDeviceConnection` open for its
-whole lifetime and each flashrom process gets a duplicate of that file descriptor,
-so the programmer is never re-enumerated between runs. The workaround: after a read or write, if you need to
-read or write again, unplug the programmer and plug it back in.
+A second probe after a read or write used to fail until the programmer was
+unplugged and replugged. Each flashrom process gets a duplicate of the app's USB
+file descriptor, and that shares the kernel's USB session with the app, so
+interfaces the process had claimed stayed claimed. The app now reopens the USB
+connection before every run, which should make the workaround unnecessary. This
+has not been tested on hardware yet. If a second probe still fails for you,
+unplug and replug the programmer and please report it.
 
-Read and load share one file. `READ CHIP` writes to `bios.bin` in the app's private
-storage and `LOAD ROM` writes the file you pick to that same path, so importing an
-image will overwrite a dump you have not exported yet. Use `SAVE ROM` to get a read
-out to real storage before loading anything.
+Reads and loaded images are kept in separate files. `READ CHIP` writes
+`read_dump.bin` and `LOAD ROM` writes `bios.bin`, which is what `WRITE` and
+`VERIFY` use, so loading an image no longer touches a dump you have not exported.
+The app warns before a second read overwrites an unsaved dump, before deleting
+temporary files, and when you leave with an unsaved dump. Use `SAVE ROM` to get a
+read out to real storage. `WRITE` asks for confirmation, and warns when this chip
+has not been read in the session or when verification after write is turned off.
 
 Flashrom needs a chip definition when several match, which is common on Winbond
 parts. The picker handles this, but it asks again on every operation because the

@@ -35,8 +35,9 @@ public class UsbController {
     private final UsbManager usbManager;
     private final Callback callback;
 
-    private UsbDeviceConnection currentConnection;
-    private int currentFd = -1;
+    private volatile UsbDeviceConnection currentConnection;
+    private volatile UsbDevice currentDevice;
+    private volatile int currentFd = -1;
     private PtyBridge ptyBridge = null;
 
     public static final Map<String, String> USB_AUTO_MAP = new HashMap<String, String>() {{
@@ -243,6 +244,7 @@ public class UsbController {
             return;
         }
 
+        currentDevice = device;
         currentFd = currentConnection.getFileDescriptor();
         String deviceName = device.getProductName() == null ? activity.getString(R.string.str_usb_device) : device.getProductName();
         String vidPid = String.format(Locale.US, "%04x:%04x", device.getVendorId(), device.getProductId());
@@ -271,6 +273,35 @@ public class UsbController {
         }
     }
 
+    /**
+     * Opens a new connection to the current device and closes the old one, so the next
+     * flashrom process starts from a clean USB session. The new connection is opened
+     * first: if that fails the existing one stays in use. Does nothing for serial
+     * programmers (the PTY bridge owns that connection). Must not be called while a
+     * flashrom process is running.
+     *
+     * @return true if a fresh connection is now in use
+     */
+    public synchronized boolean refreshConnection() {
+        UsbDeviceConnection old = currentConnection;
+        UsbDevice device = currentDevice;
+        if (old == null || device == null || ptyBridge != null) {
+            return false;
+        }
+        UsbDeviceConnection fresh = usbManager.openDevice(device);
+        if (fresh == null) {
+            callback.log(activity.getString(R.string.str_log_warn_usb_refresh_failed));
+            return false;
+        }
+        currentConnection = fresh;
+        currentFd = fresh.getFileDescriptor();
+        try {
+            old.close();
+        } catch (Exception ignored) {
+        }
+        return true;
+    }
+
     public void closePtyBridge() {
         if (ptyBridge != null) {
             ptyBridge.close();
@@ -286,6 +317,7 @@ public class UsbController {
             } catch (Exception ignored) {}
             currentConnection = null;
         }
+        currentDevice = null;
         currentFd = -1;
         callback.onDeviceDisconnected();
     }

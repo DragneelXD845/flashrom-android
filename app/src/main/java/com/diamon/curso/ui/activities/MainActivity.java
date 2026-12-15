@@ -78,6 +78,11 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_EXPORT_URI = "export_uri";
     private static final String KEY_BIOS_SOURCE = "bios_source";
     private static final String KEY_LAST_READ_FILE = "last_read_file";
+    private static final String KEY_DUMP_EXPORTED = "dump_exported";
+    /** Image chosen with LOAD ROM. VERIFY and WRITE use this file. */
+    private static final String LOADED_IMAGE_FILE = "bios.bin";
+    /** Dump produced by READ CHIP. Kept apart so LOAD ROM can never overwrite it. */
+    private static final String READ_DUMP_FILE = "read_dump.bin";
     private static final String KEY_LAST_VERSION = "last_version_code";
     private static final String KEY_DUMMY_CHIP_INDEX = "dummy_chip_index";
 
@@ -159,7 +164,8 @@ public class MainActivity extends AppCompatActivity {
     private ExecutorService executor = Executors.newSingleThreadExecutor();
     private String selectedProgrammer = "ch341a_spi";
     private volatile boolean hasReadData = false; // true cuando hay datos LEÍDOS del chip
-    private volatile String lastReadFile = "bios.bin"; // archivo del último read exitoso
+    private volatile String lastReadFile = READ_DUMP_FILE; // archivo del último read exitoso
+    private volatile boolean dumpExported = true; // false mientras el último dump no se guardó con SAVE ROM
 
     // API para Visor Hexadecimal (Anuncio al regresar)
     private final ActivityResultLauncher<Intent> hexViewerLauncher = registerForActivityResult(
@@ -382,7 +388,9 @@ public class MainActivity extends AppCompatActivity {
                             SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
                             editor.putString(KEY_BIOS_SOURCE, "Leído del chip (" + selectedProgrammer + ")");
                             editor.putString(KEY_LAST_READ_FILE, readFile);
+                            editor.putBoolean(KEY_DUMP_EXPORTED, false);
                             editor.apply();
+                            dumpExported = false;
                             wasImportantOp = true;
                             break;
                         } else if ("-w".equals(args[i]) || "-E".equals(args[i]) || "--erase".equals(args[i]) || "-v".equals(args[i])) {
@@ -427,6 +435,15 @@ public class MainActivity extends AppCompatActivity {
         });
 
         selectedProgrammer = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_PROGRAMMER, "ch341a_spi");
+        {
+            // The activity is recreated on rotation; pick the dump up again if it is still there.
+            File dump = new File(getFilesDir(), READ_DUMP_FILE);
+            if (dump.exists() && dump.length() > 0) {
+                hasReadData = true;
+                lastReadFile = READ_DUMP_FILE;
+                dumpExported = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DUMP_EXPORTED, true);
+            }
+        }
         selectedDummyChipIndex = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_DUMMY_CHIP_INDEX, 0);
         if (selectedDummyChipIndex < 0 || selectedDummyChipIndex >= DUMMY_CHIPS.length) {
             selectedDummyChipIndex = 0;
@@ -551,25 +568,53 @@ public class MainActivity extends AppCompatActivity {
                     if (isDummyProgrammer()) {
                         executeMainDummyCommand("-v");
                     } else {
-                        executeFlashromTask("-p", selectedProgrammer, "-v", "bios.bin");
+                        String verifyFile = pickVerifyFile();
+                        if (verifyFile == null) {
+                            log(getString(R.string.str_log_err_no_bios_loaded));
+                            return;
+                        }
+                        executeFlashromTask("-p", selectedProgrammer, "-v", verifyFile);
                     }
                 }));
-        btnRead.setOnClickListener(
-                v -> ensureProgrammerThenRun(() -> {
-                    if (isDummyProgrammer()) {
-                        executeMainDummyCommand("-r");
-                    } else {
-                        executeFlashromTask("-p", selectedProgrammer, "-r", "bios.bin");
-                    }
-                }));
-        btnWrite.setOnClickListener(
-                v -> ensureProgrammerThenRun(() -> {
-                    if (isDummyProgrammer()) {
-                        executeMainDummyCommand("-w");
-                    } else {
-                        executeFlashromTask("-p", selectedProgrammer, "-w", "bios.bin");
-                    }
-                }));
+        btnRead.setOnClickListener(v -> {
+            Runnable doRead = () -> ensureProgrammerThenRun(() -> {
+                if (isDummyProgrammer()) {
+                    executeMainDummyCommand("-r");
+                } else {
+                    executeFlashromTask("-p", selectedProgrammer, "-r", READ_DUMP_FILE);
+                }
+            });
+            if (!isDummyProgrammer() && hasUnexportedDump()) {
+                confirm(R.string.str_confirm_overwrite_dump_title, getString(R.string.str_confirm_overwrite_dump_msg),
+                        R.string.str_yes_overwrite, doRead);
+            } else {
+                doRead.run();
+            }
+        });
+        btnWrite.setOnClickListener(v -> {
+            if (isDummyProgrammer()) {
+                ensureProgrammerThenRun(() -> executeMainDummyCommand("-w"));
+                return;
+            }
+            File image = new File(getFilesDir(), LOADED_IMAGE_FILE);
+            if (!image.exists() || image.length() == 0) {
+                log(getString(R.string.str_log_err_no_bios_loaded));
+                return;
+            }
+            StringBuilder msg = new StringBuilder(getString(R.string.str_confirm_write_msg,
+                    LOADED_IMAGE_FILE, formatSize(image.length()), selectedProgrammer));
+            if (!hasReadData) {
+                msg.append(getString(R.string.str_confirm_write_no_backup));
+            }
+            if (cbVerifyWrite != null && !cbVerifyWrite.isChecked()) {
+                msg.append(getString(R.string.str_confirm_write_no_verify));
+            }
+            // Ask first, then prepare the programmer: serial programmers sync with a
+            // timeout, which must not run while the dialog is waiting for the user.
+            confirm(R.string.str_confirm_write_title, msg.toString(), R.string.str_yes_write,
+                    () -> ensureProgrammerThenRun(
+                            () -> executeFlashromTask("-p", selectedProgrammer, "-w", LOADED_IMAGE_FILE)));
+        });
 
         btnExport.setOnClickListener(v -> {
             if (!hasReadData) {
@@ -586,7 +631,7 @@ public class MainActivity extends AppCompatActivity {
 
             // Nombre de exportación basado en el archivo leído
             String exportName = lastReadFile;
-            if ("bios.bin".equals(exportName)) {
+            if (LOADED_IMAGE_FILE.equals(exportName) || READ_DUMP_FILE.equals(exportName)) {
                 exportName = "bios_backup.bin";
             }
 
@@ -612,7 +657,14 @@ public class MainActivity extends AppCompatActivity {
             fileOpenLauncher.launch(intent);
         });
 
-        btnQuickClear.setOnClickListener(v -> clearTransientRomState(true));
+        btnQuickClear.setOnClickListener(v -> {
+            if (hasUnexportedDump()) {
+                confirm(R.string.str_confirm_overwrite_dump_title, getString(R.string.str_confirm_clear_dump_msg),
+                        R.string.str_yes_delete_files, () -> clearTransientRomState(true));
+            } else {
+                clearTransientRomState(true);
+            }
+        });
 
         btnEraseChip.setOnClickListener(v -> {
             new android.app.AlertDialog.Builder(this)
@@ -656,6 +708,69 @@ public class MainActivity extends AppCompatActivity {
         });
 
         handleUsbIntent(getIntent());
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!hasUnexportedDump()) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    return;
+                }
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.str_confirm_overwrite_dump_title)
+                        .setMessage(R.string.str_confirm_exit_dump_msg)
+                        .setPositiveButton(R.string.str_save_rom_now, (d, w) -> btnExport.performClick())
+                        .setNegativeButton(R.string.str_exit_anyway, (d, w) -> {
+                            dumpExported = true;
+                            finish();
+                        })
+                        .setNeutralButton(R.string.str_cancelar, null)
+                        .show();
+            }
+        });
+    }
+
+    private boolean hasUnexportedDump() {
+        File dump = new File(getFilesDir(), lastReadFile);
+        return hasReadData && !dumpExported && dump.exists() && dump.length() > 0;
+    }
+
+    private void confirm(int titleRes, String message, int yesRes, Runnable onYes) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(titleRes)
+                .setMessage(message)
+                .setPositiveButton(yesRes, (dialog, which) -> onYes.run())
+                .setNegativeButton(R.string.str_cancelar, null)
+                .show();
+    }
+
+    /** File VERIFY compares the chip against: the loaded image, else the last chip dump. */
+    private String pickVerifyFile() {
+        File image = new File(getFilesDir(), LOADED_IMAGE_FILE);
+        if (image.exists() && image.length() > 0) return LOADED_IMAGE_FILE;
+        File dump = new File(getFilesDir(), READ_DUMP_FILE);
+        if (dump.exists() && dump.length() > 0) return READ_DUMP_FILE;
+        return null;
+    }
+
+    private static String formatSize(long bytes) {
+        if (bytes >= 1024 * 1024) {
+            return String.format(java.util.Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
+        }
+        return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
+    }
+
+    /**
+     * Gives the next flashrom process a fresh USB session. The child inherits a dup()
+     * of our descriptor, which shares one kernel file description, so interfaces it
+     * claimed and transfers it left pending survive the process and break the next
+     * probe. Reopening the device discards all of that. Serial programmers keep their
+     * connection (the PTY bridge owns it).
+     */
+    private void refreshUsbConnection(boolean usesPtyBridge) {
+        if (usesPtyBridge || isDummyProgrammer() || flashromExecutor.isRunning()) return;
+        usbController.refreshConnection();
     }
 
     @Override
@@ -692,6 +807,8 @@ public class MainActivity extends AppCompatActivity {
                 out.write(buffer, 0, read);
             }
             log(getString(R.string.str_log_backup_success, lastReadFile));
+            dumpExported = true;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DUMP_EXPORTED, true).apply();
         } catch (Exception e) {
             log(getString(R.string.str_log_backup_error, e.getMessage()));
         }
@@ -725,8 +842,9 @@ public class MainActivity extends AppCompatActivity {
             }
 
             boolean isIntelHex = fileName.toLowerCase().endsWith(".hex");
-            File outFile = new File(getFilesDir(), "bios.bin");
-            clearTransientRomState(false);
+            // Only the loaded image is replaced. The chip dump (READ_DUMP_FILE) and its
+            // "not saved yet" state are left alone.
+            File outFile = new File(getFilesDir(), LOADED_IMAGE_FILE);
             long totalWritten = 0;
 
             try (OutputStream out = new FileOutputStream(outFile)) {
@@ -901,7 +1019,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void clearTransientRomState(boolean notifyUser) {
-        String[] transientFiles = { "bios.bin", "read_test.bin", "bios_test.bin" };
+        String[] transientFiles = { LOADED_IMAGE_FILE, READ_DUMP_FILE, "read_test.bin", "bios_test.bin" };
         List<String> deletedFiles = new ArrayList<>();
         boolean anyDeleted = false;
 
@@ -922,10 +1040,12 @@ public class MainActivity extends AppCompatActivity {
         }
 
         hasReadData = false;
-        lastReadFile = "bios.bin";
+        lastReadFile = READ_DUMP_FILE;
+        dumpExported = true;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .remove(KEY_BIOS_SOURCE)
                 .remove(KEY_LAST_READ_FILE)
+                .remove(KEY_DUMP_EXPORTED)
                 .apply();
 
         if (notifyUser) {
@@ -1044,12 +1164,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         args = Arrays.copyOfRange(args, 1, args.length);
-        for (int i = 0; i < args.length; i++) {
-            if ("-r".equals(args[i])) {
-                clearTransientRomState(false);
-                break;
-            }
-        }
 
         // ── Programadores seriales: si el comando usa "-p serprog/buspirate_spi/spidriver"
         // activar puente PTY↔USB ──
@@ -1101,6 +1215,7 @@ public class MainActivity extends AppCompatActivity {
         }
         log("$ flashrom " + String.join(" ", args));
 
+        refreshUsbConnection(detectedSerialProg != null);
         flashromExecutor.execute(preferredFlashromBin, args, usbController.getCurrentFd(),
                 UsbController.needsPtyBridge(detectedSerialProg != null ? detectedSerialProg : ""),
                 detectedSerialProg != null ? detectedSerialProg : "");
@@ -1116,13 +1231,6 @@ public class MainActivity extends AppCompatActivity {
         if (!usbController.isConnected() && !isDummyProgrammer()) {
             log(getString(R.string.str_err_logical_usb_lost));
             return;
-        }
-
-        for (int i = 0; i < args.length; i++) {
-            if ("-r".equals(args[i])) {
-                clearTransientRomState(false);
-                break;
-            }
         }
 
         String[] resolvedArgs = args;
@@ -1181,6 +1289,7 @@ public class MainActivity extends AppCompatActivity {
         
         resolvedArgs = finalArgsList.toArray(new String[0]);
 
+        refreshUsbConnection(UsbController.needsPtyBridge(selectedProgrammer));
         flashromExecutor.execute(preferredFlashromBin, resolvedArgs, usbController.getCurrentFd(),
                 UsbController.needsPtyBridge(selectedProgrammer), selectedProgrammer);
     }
@@ -1682,7 +1791,12 @@ public class MainActivity extends AppCompatActivity {
             executor.shutdownNow(); // Finalizar todos los hilos
         }
         super.onDestroy();
-        clearTransientRomState(false);
+        // Wipe the temporary ROM files only when the user is really leaving. A rotation
+        // or other configuration change also calls onDestroy and must not throw away a
+        // dump that has not been saved yet.
+        if (isFinishing()) {
+            clearTransientRomState(false);
+        }
     }
 
     @SuppressWarnings("deprecation")
