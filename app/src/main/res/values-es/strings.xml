@@ -258,4 +258,6 @@
     <string name="str_save_rom_now">Guardar ROM</string>
     <string name="str_exit_anyway">Salir de todos modos</string>
     <string name="str_log_warn_usb_refresh_failed">[WARN] No se pudo reabrir la conexión USB; se usa la existente.</string>
+    <string name="str_log_chip_remembered">Chip %1$s recordado para esta sesión. Pulsa Identificar Chip para elegir de nuevo.</string>
+    <string name="str_log_using_remembered_chip">Usando el chip elegido antes: -c %1$s (pulsa Identificar Chip para reiniciar).</string>
 </resources>

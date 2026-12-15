@@ -258,4 +258,6 @@
     <string name="str_save_rom_now">Save ROM</string>
     <string name="str_exit_anyway">Exit anyway</string>
     <string name="str_log_warn_usb_refresh_failed">[WARN] Could not reopen the USB connection; using the existing one.</string>
+    <string name="str_log_chip_remembered">Chip %1$s remembered for this session. Press IDENTIFY CHIP to choose again.</string>
+    <string name="str_log_using_remembered_chip">Using the chip you picked earlier: -c %1$s (press IDENTIFY CHIP to reset).</string>
 </resources>

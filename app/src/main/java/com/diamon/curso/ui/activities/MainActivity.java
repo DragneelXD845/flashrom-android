@@ -6,6 +6,8 @@ import com.diamon.curso.core.UsbController;
 import com.diamon.curso.core.FlashromExecutor;
 import com.diamon.curso.ui.views.PinoutView;
 import com.diamon.curso.utils.AssetHelper;
+import com.diamon.curso.utils.IntelHexParser;
+import com.diamon.curso.core.ChipSelection;
 
 import android.app.PendingIntent;
 import android.content.ClipData;
@@ -165,6 +167,7 @@ public class MainActivity extends AppCompatActivity {
     private String selectedProgrammer = "ch341a_spi";
     private volatile boolean hasReadData = false; // true cuando hay datos LEÍDOS del chip
     private volatile String lastReadFile = READ_DUMP_FILE; // archivo del último read exitoso
+    private final ChipSelection chipSelection = new ChipSelection();
     private volatile boolean dumpExported = true; // false mientras el último dump no se guardó con SAVE ROM
 
     // API para Visor Hexadecimal (Anuncio al regresar)
@@ -294,6 +297,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onDeviceConnected(String deviceName, int fd, String vidPid, boolean isRecognized, String autoProg) {
+                chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_status_usb_connected, deviceName));
                     MainActivity.this.log(getString(R.string.str_log_perm_granted, fd));
@@ -330,6 +334,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onDeviceDisconnected() {
+                chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_estado_usb_desc));
                     btnProbe.setEnabled(false);
@@ -423,6 +428,8 @@ public class MainActivity extends AppCompatActivity {
                         .setTitle(R.string.str_ambiguity_title)
                         .setItems(items, (dialog, which) -> {
                             String chosenChip = items[which];
+                            chipSelection.remember(chosenChip);
+                            MainActivity.this.log(getString(R.string.str_log_chip_remembered, chosenChip));
                             java.util.List<String> newArgs = new ArrayList<>(Arrays.asList(args));
                             newArgs.add("-c");
                             newArgs.add(chosenChip);
@@ -556,13 +563,17 @@ public class MainActivity extends AppCompatActivity {
             log(getString(R.string.str_log_auto_config_prog, selectedProgrammer));
         }));
 
-        btnProbe.setOnClickListener(v -> ensureProgrammerThenRun(() -> {
+        btnProbe.setOnClickListener(v -> {
+            // Identify must be free to detect a different chip than last time.
+            chipSelection.clear();
+            ensureProgrammerThenRun(() -> {
             if (isDummyProgrammer()) {
                 executeMainDummyCommand("");
             } else {
                 executeFlashromTask("-p", selectedProgrammer);
             }
-        }));
+            });
+        });
         btnVerify.setOnClickListener(
                 v -> ensureProgrammerThenRun(() -> {
                     if (isDummyProgrammer()) {
@@ -849,7 +860,7 @@ public class MainActivity extends AppCompatActivity {
 
             try (OutputStream out = new FileOutputStream(outFile)) {
                 if (isIntelHex) {
-                    // HEX suele ser pequeno, y la funcion parseIntelHex requiere el arreglo completo en memoria.
+                    // HEX suele ser pequeno, y IntelHexParser requiere el arreglo completo en memoria.
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     byte[] buffer = new byte[8192];
                     int read;
@@ -858,7 +869,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     byte[] data = baos.toByteArray();
                     if (data.length > 0 && data[0] == ':') {
-                        byte[] parsed = parseIntelHex(data);
+                        byte[] parsed = IntelHexParser.parse(data);
                         if (parsed.length == 0) {
                             log(getString(R.string.str_log_hex_no_data));
                             return;
@@ -937,85 +948,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             log(getString(R.string.str_log_err_copy_storage, e.getMessage()));
         }
-    }
-
-    private byte[] parseIntelHex(byte[] source) {
-        String content = new String(source, java.nio.charset.StandardCharsets.US_ASCII);
-        String[] lines = content.replace("\r", "").split("\n");
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        int upperAddress = 0;
-        int expectedAddress = -1;
-
-        for (String rawLine : lines) {
-            String line = rawLine.trim();
-            if (line.isEmpty()) {
-                continue;
-            }
-            if (!line.startsWith(":")) {
-                throw new IllegalArgumentException("Línea Intel HEX inválida (sin ':'): " + line);
-            }
-            if (line.length() < 11 || (line.length() % 2) == 0) {
-                throw new IllegalArgumentException("Línea Intel HEX malformada: " + line);
-            }
-
-            int byteCount = parseHexByte(line, 1);
-            int address = parseHexWord(line, 3);
-            int recordType = parseHexByte(line, 7);
-            int expectedLen = 11 + (byteCount * 2);
-            if (line.length() != expectedLen) {
-                throw new IllegalArgumentException("Longitud Intel HEX inconsistente: " + line);
-            }
-
-            int checksum = 0;
-            for (int i = 1; i < line.length(); i += 2) {
-                checksum = (checksum + parseHexByte(line, i)) & 0xFF;
-            }
-            if (checksum != 0) {
-                throw new IllegalArgumentException("Checksum inválido en Intel HEX: " + line);
-            }
-
-            if (recordType == 0x00) {
-                int absolute = upperAddress + address;
-                if (expectedAddress < 0) {
-                    expectedAddress = absolute;
-                }
-                if (absolute > expectedAddress) {
-                    output.write(new byte[absolute - expectedAddress], 0, absolute - expectedAddress);
-                    expectedAddress = absolute;
-                }
-                if (absolute < expectedAddress) {
-                    throw new IllegalArgumentException("Intel HEX desordenado: dirección decreciente no soportada.");
-                }
-                int dataStart = 9;
-                for (int i = 0; i < byteCount; i++) {
-                    output.write(parseHexByte(line, dataStart + (i * 2)));
-                }
-                expectedAddress += byteCount;
-            } else if (recordType == 0x01) {
-                break; // EOF
-            } else if (recordType == 0x04) {
-                if (byteCount != 2) {
-                    throw new IllegalArgumentException("Intel HEX tipo 04 inválido: " + line);
-                }
-                upperAddress = parseHexWord(line, 9) << 16;
-                expectedAddress = -1;
-            } else if (recordType == 0x02) {
-                if (byteCount != 2) {
-                    throw new IllegalArgumentException("Intel HEX tipo 02 inválido: " + line);
-                }
-                upperAddress = parseHexWord(line, 9) << 4;
-                expectedAddress = -1;
-            }
-        }
-        return output.toByteArray();
-    }
-
-    private int parseHexByte(String line, int idx) {
-        return Integer.parseInt(line.substring(idx, idx + 2), 16);
-    }
-
-    private int parseHexWord(String line, int idx) {
-        return Integer.parseInt(line.substring(idx, idx + 4), 16);
     }
 
     private void clearTransientRomState(boolean notifyUser) {
@@ -1130,6 +1062,7 @@ public class MainActivity extends AppCompatActivity {
         String updatedProgrammer = prefs.getString(KEY_PROGRAMMER, "ch341a_spi");
         if (!updatedProgrammer.equals(selectedProgrammer)) {
             selectedProgrammer = updatedProgrammer;
+            chipSelection.clear();
             log(getString(R.string.str_log_prog_modified_settings, selectedProgrammer));
             // Habilitar botones si es dummy (no requiere USB)
             if (isDummyProgrammer()) {
@@ -1231,6 +1164,11 @@ public class MainActivity extends AppCompatActivity {
         if (!usbController.isConnected() && !isDummyProgrammer()) {
             log(getString(R.string.str_err_logical_usb_lost));
             return;
+        }
+
+        if (chipSelection.wouldApplyTo(args)) {
+            log(getString(R.string.str_log_using_remembered_chip, chipSelection.get()));
+            args = chipSelection.apply(args);
         }
 
         String[] resolvedArgs = args;
