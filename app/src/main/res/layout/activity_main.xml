@@ -8,7 +8,7 @@
     android:background="@color/background_dark"
     android:padding="16dp">
 
-    <!-- Indicador de Carga Inicial -->
+    <!-- Initial loading indicator -->
     <LinearLayout
         android:id="@+id/layoutLoading"
         android:layout_width="wrap_content"
@@ -33,11 +33,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/str_preparando_depe"
-            android:textColor="#E0E0E0"
+            android:textColor="@color/text_primary"
             android:textSize="16sp" />
     </LinearLayout>
 
-    <!-- UI Principal -->
+    <!-- Main UI -->
     <LinearLayout
         android:id="@+id/layoutMainUI"
         android:layout_width="0dp"
@@ -45,10 +45,11 @@
         android:orientation="vertical"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/adContainer"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- Controls -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -59,317 +60,282 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/str_estado_usb_desc"
-                android:textColor="#4CAF50"
+                android:textColor="@color/text_secondary"
                 android:textSize="16sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="4dp" />
+                android:textStyle="bold" />
+
+            <!-- CHIP -->
+            <TextView
+                style="@style/Widget.Flash.SectionLabel"
+                android:text="@string/str_section_chip" />
 
             <Button
                 android:id="@+id/btnConnect"
+                style="@style/Widget.Flash.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                app:backgroundTint="@color/btn_tint_blue"
-                android:textColor="@color/btn_text_color"
                 android:text="@string/str_detectar_y_cone"
-                android:layout_marginBottom="3dp" />
+                app:backgroundTint="@color/btn_tint_blue" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="4dp">
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/btnProbe"
+                    style="@style/Widget.Flash.Button"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:enabled="false"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    app:backgroundTint="@color/btn_tint_blue"
-                    android:textColor="@color/btn_text_color"
-                    android:text="@string/str_identificar_chi" />
+                    android:text="@string/str_identificar_chi"
+                    app:backgroundTint="@color/btn_tint_blue" />
 
                 <Space
                     android:layout_width="8dp"
-                    android:layout_height="wrap_content"/>
+                    android:layout_height="wrap_content" />
 
                 <Button
                     android:id="@+id/btnVerify"
+                    style="@style/Widget.Flash.Button"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:enabled="false"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    app:backgroundTint="@color/btn_tint_green"
-                    android:textColor="@color/btn_text_color"
-                    android:text="@string/str_verificar_rom" />
+                    android:text="@string/str_verificar_rom"
+                    app:backgroundTint="@color/btn_tint_green" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="4dp">
-
-                <Button
-                    android:id="@+id/btnRead"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:layout_weight="1"
-                    android:enabled="false"
-                    app:backgroundTint="@color/btn_tint_blue"
-                    android:textColor="@color/btn_text_color"
-                    android:textSize="14sp"
-                    android:text="@string/str_leer_backup" />
-
-                <Space
-                    android:layout_width="8dp"
-                    android:layout_height="wrap_content"/>
-
-                <Button
-                    android:id="@+id/btnWrite"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:layout_weight="1"
-                    android:enabled="false"
-                    app:backgroundTint="@color/btn_tint_red"
-                    android:textColor="@color/btn_text_color"
-                    android:textSize="14sp"
-                    android:text="@string/str_flashear_rom" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="4dp">
-
-                <Button
-                    android:id="@+id/btnImport"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:layout_weight="1"
-                    app:backgroundTint="@color/btn_tint_grey"
-                    android:textColor="@color/btn_text_color"
-                    android:textSize="14sp"
-                    android:text="@string/str_cargar_rom" />
-
-                <Space
-                    android:layout_width="8dp"
-                    android:layout_height="wrap_content"/>
-
-                <Button
-                    android:id="@+id/btnExport"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:layout_weight="1"
-                    app:backgroundTint="@color/btn_tint_grey"
-                    android:textColor="@color/btn_text_color"
-                    android:textSize="14sp"
-                    android:text="@string/str_guardar_rom" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="4dp">
-
-                <Button
-                    android:id="@+id/btnEraseChip"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:enabled="false"
-                    android:text="@string/str_borrar_chip"
-                    app:backgroundTint="@color/btn_tint_red"
-                    android:textColor="@color/btn_text_color" />
-
-                <Space
-                    android:layout_width="8dp"
-                    android:layout_height="wrap_content"/>
-
-                <Button
-                    android:id="@+id/btnQuickClear"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:text="@string/str_borrar_rom"
-                    app:backgroundTint="@color/btn_tint_grey"
-                    android:textColor="@color/btn_text_color" />
-            </LinearLayout>
-
-            <EditText
-                android:id="@+id/etCustomCommand"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:gravity="center_vertical"
-                android:hint="@string/str_hint_comando"
-                android:inputType="text"
-                android:maxLines="2"
-                android:ellipsize="none"
-                android:background="#1B1E2B"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textColorHint="#757575"
-                android:textColor="#4DB6AC"
-                android:textSize="14sp"
-                android:layout_marginBottom="3dp" />
-
-            <CheckBox
-                android:id="@+id/cbVerifyWrite"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/str_verificar_escritura"
-                android:textColor="#E0E0E0"
-                android:checked="true"
-                android:layout_marginBottom="2dp"/>
-
-            <Button
-                android:id="@+id/btnRunCustomCommand"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:text="@string/str_ejecutar_instru"
-                app:backgroundTint="@color/btn_tint_blue"
-                android:textColor="@color/btn_text_color"
-                android:layout_marginBottom="2dp" />
-                
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="2dp">
+            <!-- READ / WRITE -->
+            <TextView
+                style="@style/Widget.Flash.SectionLabel"
+                android:text="@string/str_section_data" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvOperationStatus"
+                <Button
+                    android:id="@+id/btnRead"
+                    style="@style/Widget.Flash.Button"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/str_terminal_salida"
-                    android:textColor="#B0BEC5"
-                    android:textStyle="bold"
-                    android:textSize="13sp"
-                    android:layout_gravity="center_vertical"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
+                    android:enabled="false"
+                    android:text="@string/str_leer_backup"
+                    app:backgroundTint="@color/btn_tint_blue" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="wrap_content" />
 
                 <Button
-                    android:id="@+id/btnAbort"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/btnWrite"
+                    style="@style/Widget.Flash.Button"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/str_detener"
-                    android:textColor="@color/btn_text_color"
-                    app:backgroundTint="@color/btn_tint_darkred"
-                    android:minHeight="0dp"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:visibility="gone"
-                    android:layout_marginEnd="4dp" />
+                    android:layout_weight="1"
+                    android:enabled="false"
+                    android:text="@string/str_flashear_rom"
+                    app:backgroundTint="@color/btn_tint_red" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
 
                 <Button
-                    android:id="@+id/btnClearLogs"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/btnImport"
+                    style="@style/Widget.Flash.Button"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/str_limpiar"
-                    android:minHeight="0dp"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"/>
+                    android:layout_weight="1"
+                    android:text="@string/str_cargar_rom"
+                    app:backgroundTint="@color/btn_tint_grey" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/btnExport"
+                    style="@style/Widget.Flash.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/str_guardar_rom"
+                    app:backgroundTint="@color/btn_tint_grey" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cbVerifyWrite"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:checked="true"
+                android:minHeight="48dp"
+                android:text="@string/str_verificar_escritura"
+                android:textColor="@color/text_primary" />
+
+            <!-- DANGER ZONE -->
+            <TextView
+                style="@style/Widget.Flash.SectionLabel"
+                android:text="@string/str_section_danger"
+                android:textColor="@color/danger" />
+
+            <Button
+                android:id="@+id/btnEraseChip"
+                style="@style/Widget.Flash.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:enabled="false"
+                android:text="@string/str_borrar_chip"
+                app:backgroundTint="@color/btn_tint_red" />
+
+            <!-- Advanced: console command and temp file cleanup -->
+            <TextView
+                android:id="@+id/tvAdvancedToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/str_advanced_show"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/layoutAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <EditText
+                    android:id="@+id/etCustomCommand"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@color/input_background"
+                    android:ellipsize="none"
+                    android:gravity="center_vertical"
+                    android:hint="@string/str_hint_comando"
+                    android:inputType="text"
+                    android:maxLines="2"
+                    android:minHeight="48dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnRunCustomCommand"
+                    style="@style/Widget.Flash.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/str_ejecutar_instru"
+                    app:backgroundTint="@color/btn_tint_blue" />
+
+                <Button
+                    android:id="@+id/btnQuickClear"
+                    style="@style/Widget.Flash.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/str_borrar_rom"
+                    app:backgroundTint="@color/btn_tint_grey" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Terminal de Logs -->
+        <!-- Terminal header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvOperationStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/str_terminal_salida"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnAbort"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:minHeight="0dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="@string/str_detener"
+                android:textColor="@color/btn_text_color"
+                android:visibility="gone"
+                app:backgroundTint="@color/btn_tint_darkred" />
+
+            <Button
+                android:id="@+id/btnClearLogs"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="@string/str_limpiar" />
+        </LinearLayout>
+
+        <!-- Shown while a flashrom process is running -->
+        <ProgressBar
+            android:id="@+id/progressOperation"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/secondary"
+            android:visibility="invisible" />
+
+        <!-- Log terminal -->
         <com.diamon.curso.ui.views.LogScrollView
             android:id="@+id/scrollLog"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1.0"
-            android:background="#0A0E17"
+            android:background="@color/log_background"
+            android:descendantFocusability="blocksDescendants"
             android:padding="8dp"
-            android:saveEnabled="false"
-            android:descendantFocusability="blocksDescendants">
+            android:saveEnabled="false">
 
             <TextView
                 android:id="@+id/tvLog"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:saveEnabled="false"
-                android:textIsSelectable="true"
                 android:lineSpacingExtra="3dp"
                 android:longClickable="true"
-                android:textColor="#00FF00"
-                android:textSize="13sp"
-                android:text="@string/str__log_" />
+                android:saveEnabled="false"
+                android:text="@string/str__log_"
+                android:textColor="@color/log_text"
+                android:textIsSelectable="true"
+                android:textSize="13sp" />
 
         </com.diamon.curso.ui.views.LogScrollView>
 
     </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/adContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

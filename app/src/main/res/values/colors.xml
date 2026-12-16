@@ -19,4 +19,10 @@
     <color name="error">#F85149</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Main screen -->
+    <color name="log_background">#0A0E17</color>
+    <color name="log_text">#4ADE80</color>
+    <color name="input_background">#161A24</color>
+    <color name="danger">#F85149</color>
 </resources>

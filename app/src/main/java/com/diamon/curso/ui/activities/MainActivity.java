@@ -98,7 +98,9 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout layoutMainUI;
     private LogScrollView scrollLog;
     private TextView tvStatus, tvLog, tvLoadingText;
-    private android.widget.FrameLayout adContainer;
+    private View layoutAdvanced;
+    private TextView tvAdvancedToggle;
+    private ProgressBar progressOperation;
 
     private TextView tvOperationStatus;
     private Button btnConnect, btnProbe, btnVerify, btnRead, btnWrite, btnImport, btnExport;
@@ -300,6 +302,7 @@ public class MainActivity extends AppCompatActivity {
                 chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_status_usb_connected, deviceName));
+                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(MainActivity.this, R.color.secondary));
                     MainActivity.this.log(getString(R.string.str_log_perm_granted, fd));
                     MainActivity.this.log(getString(R.string.str_log_connected_vid_pid, vidPid));
 
@@ -337,6 +340,7 @@ public class MainActivity extends AppCompatActivity {
                 chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_estado_usb_desc));
+                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(MainActivity.this, R.color.text_secondary));
                     btnProbe.setEnabled(false);
                     btnVerify.setEnabled(false);
                     btnRead.setEnabled(false);
@@ -363,6 +367,7 @@ public class MainActivity extends AppCompatActivity {
                 MainActivity.this.runOnUiThread(() -> {
                     if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
                         if (btnAbort != null) btnAbort.setVisibility(View.VISIBLE);
+                        if (progressOperation != null) progressOperation.setVisibility(View.VISIBLE);
                     }
                 });
             }
@@ -372,6 +377,7 @@ public class MainActivity extends AppCompatActivity {
                 MainActivity.this.runOnUiThread(() -> {
                     if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
                         if (btnAbort != null) btnAbort.setVisibility(View.GONE);
+                        if (progressOperation != null) progressOperation.setVisibility(View.INVISIBLE);
                     }
                 });
 
@@ -417,6 +423,7 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     if (btnAbort != null) btnAbort.setVisibility(View.GONE);
+                    if (progressOperation != null) progressOperation.setVisibility(View.INVISIBLE);
                     String[] items = suggestedChips.toArray(new String[0]);
                     // NOTE: do not call setMessage() here. AlertController only
                     // attaches the ListView to the content panel when the message
@@ -466,11 +473,14 @@ public class MainActivity extends AppCompatActivity {
         }
         setupLogCopySupport();
 
-        // The ad container stays hidden: this build loads no advertising.
-        adContainer = findViewById(R.id.adContainer);
-        if (adContainer != null) {
-            adContainer.setVisibility(View.GONE);
-        }
+        layoutAdvanced = findViewById(R.id.layoutAdvanced);
+        tvAdvancedToggle = findViewById(R.id.tvAdvancedToggle);
+        progressOperation = findViewById(R.id.progressOperation);
+        tvAdvancedToggle.setOnClickListener(v -> {
+            boolean show = layoutAdvanced.getVisibility() != View.VISIBLE;
+            layoutAdvanced.setVisibility(show ? View.VISIBLE : View.GONE);
+            tvAdvancedToggle.setText(show ? R.string.str_advanced_hide : R.string.str_advanced_show);
+        });
 
         log(getString(R.string.str_log_started));
 
