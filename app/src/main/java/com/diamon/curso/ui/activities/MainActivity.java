@@ -302,7 +302,7 @@ public class MainActivity extends AppCompatActivity {
                 chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_status_usb_connected, deviceName));
-                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.secondary));
+                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(MainActivity.this, R.color.secondary));
                     MainActivity.this.log(getString(R.string.str_log_perm_granted, fd));
                     MainActivity.this.log(getString(R.string.str_log_connected_vid_pid, vidPid));
 
@@ -340,7 +340,7 @@ public class MainActivity extends AppCompatActivity {
                 chipSelection.clear();
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_estado_usb_desc));
-                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary));
+                    tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(MainActivity.this, R.color.text_secondary));
                     btnProbe.setEnabled(false);
                     btnVerify.setEnabled(false);
                     btnRead.setEnabled(false);
