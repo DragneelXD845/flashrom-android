@@ -49,7 +49,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Controls -->
+        <!-- Controls. Scrollable, capped so the terminal below keeps some room;
+             this is what keeps the console input reachable above the keyboard. -->
+        <com.diamon.curso.ui.views.MaxHeightScrollView
+            android:id="@+id/scrollControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -254,6 +262,8 @@
                     app:backgroundTint="@color/btn_tint_grey" />
             </LinearLayout>
         </LinearLayout>
+
+        </com.diamon.curso.ui.views.MaxHeightScrollView>
 
         <!-- Terminal header -->
         <LinearLayout

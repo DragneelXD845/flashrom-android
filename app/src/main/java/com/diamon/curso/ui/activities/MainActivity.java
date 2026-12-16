@@ -1378,11 +1378,16 @@ public class MainActivity extends AppCompatActivity {
                     androidx.core.view.WindowInsetsCompat.Type.systemBars()
                             | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
 
+            // The on-screen keyboard is not part of systemBars(). Without this the
+            // keyboard covers whatever is at the bottom of the screen. The IME inset
+            // already includes the navigation bar, so take the larger of the two.
+            int imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+
             v.setPadding(
                     bars.left + basePad,
                     bars.top + actionBarPad + basePad,
                     bars.right + basePad,
-                    bars.bottom + basePad);
+                    Math.max(bars.bottom, imeBottom) + basePad);
 
             return androidx.core.view.WindowInsetsCompat.CONSUMED;
         });
