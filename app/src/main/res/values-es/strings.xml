@@ -260,4 +260,9 @@
     <string name="str_log_warn_usb_refresh_failed">[WARN] No se pudo reabrir la conexión USB; se usa la existente.</string>
     <string name="str_log_chip_remembered">Chip %1$s recordado para esta sesión. Pulsa Identificar Chip para elegir de nuevo.</string>
     <string name="str_log_using_remembered_chip">Usando el chip elegido antes: -c %1$s (pulsa Identificar Chip para reiniciar).</string>
+    <string name="str_section_chip">CHIP</string>
+    <string name="str_section_data">LECTURA / ESCRITURA</string>
+    <string name="str_section_danger">ZONA DE PELIGRO</string>
+    <string name="str_advanced_show">▸ Avanzado (comando de consola, borrar archivos)</string>
+    <string name="str_advanced_hide">▾ Avanzado</string>
 </resources>

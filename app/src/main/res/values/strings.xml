@@ -260,4 +260,9 @@
     <string name="str_log_warn_usb_refresh_failed">[WARN] Could not reopen the USB connection; using the existing one.</string>
     <string name="str_log_chip_remembered">Chip %1$s remembered for this session. Press IDENTIFY CHIP to choose again.</string>
     <string name="str_log_using_remembered_chip">Using the chip you picked earlier: -c %1$s (press IDENTIFY CHIP to reset).</string>
+    <string name="str_section_chip">CHIP</string>
+    <string name="str_section_data">READ / WRITE</string>
+    <string name="str_section_danger">DANGER ZONE</string>
+    <string name="str_advanced_show">▸ Advanced (console command, clear files)</string>
+    <string name="str_advanced_hide">▾ Advanced</string>
 </resources>
