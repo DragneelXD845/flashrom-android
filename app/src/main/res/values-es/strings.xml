@@ -265,4 +265,30 @@
     <string name="str_section_danger">ZONA DE PELIGRO</string>
     <string name="str_advanced_show">▸ Avanzado (comando de consola, borrar archivos)</string>
     <string name="str_advanced_hide">▾ Avanzado</string>
+    <string name="str_btn_identify">Identificar</string>
+    <string name="str_btn_read">Leer</string>
+    <string name="str_btn_save">Guardar ROM</string>
+    <string name="str_btn_load">Cargar ROM</string>
+    <string name="str_btn_erase">Borrar</string>
+    <string name="str_btn_verify">Verificar</string>
+    <string name="str_btn_write">Escribir</string>
+    <string name="str_connect_short">Conectar</string>
+    <string name="str_section_prepare">1 · PREPARAR Y RESPALDO</string>
+    <string name="str_section_write">2 · ESCRIBIR</string>
+    <string name="str_erase_first">Borrar antes</string>
+    <string name="str_cd_command_line">Línea de comandos</string>
+    <string name="str_op_idle">Listo</string>
+    <string name="str_op_identify">Identificando chip</string>
+    <string name="str_op_read">Leyendo chip</string>
+    <string name="str_op_write">Escribiendo chip</string>
+    <string name="str_op_erase">Borrando chip</string>
+    <string name="str_op_verify">Verificando</string>
+    <string name="str_op_command">Ejecutando comando</string>
+    <string name="str_op_done">Terminado</string>
+    <string name="str_op_failed">Falló (código %1$d)</string>
+    <string name="str_log_erase_then_write">Borrar antes está activo: se borra todo el chip y luego se escribe.</string>
+    <string name="str_confirm_write_erase_first">
+
+Se borrará todo el chip antes de escribir.</string>
+    <string name="str_log_write_skipped">Escritura omitida: el borrado no terminó correctamente.</string>
 </resources>
