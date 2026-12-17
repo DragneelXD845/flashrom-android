@@ -9,6 +9,17 @@
         <item name="cornerRadius">8dp</item>
     </style>
 
+    <!-- Outlined red button for the destructive action that must not look like a normal one. -->
+    <style name="Widget.Flash.Button.Danger" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textColor">@color/danger_outline</item>
+        <item name="strokeColor">@color/danger_outline</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
     <!-- Small caps-style heading above a group of buttons. -->
     <style name="Widget.Flash.SectionLabel" parent="">
         <item name="android:layout_width">match_parent</item>

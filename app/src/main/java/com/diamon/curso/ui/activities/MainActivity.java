@@ -99,13 +99,14 @@ public class MainActivity extends AppCompatActivity {
     private LogScrollView scrollLog;
     private TextView tvStatus, tvLog, tvLoadingText;
     private View layoutAdvanced;
-    private TextView tvAdvancedToggle;
+    private Button btnCommandToggle;
+    private View scrollControls;
     private ProgressBar progressOperation;
 
     private TextView tvOperationStatus;
     private Button btnConnect, btnProbe, btnVerify, btnRead, btnWrite, btnImport, btnExport;
     private Button btnRunCustomCommand, btnClearLogs, btnQuickClear, btnEraseChip, btnAbort;
-    private android.widget.CheckBox cbVerifyWrite;
+    private android.widget.CheckBox cbVerifyWrite, cbEraseFirst;
     private EditText etCustomCommand;
 
     private final List<StringBuilder> consoleLines = new ArrayList<>();
@@ -170,6 +171,9 @@ public class MainActivity extends AppCompatActivity {
     private volatile boolean hasReadData = false; // true cuando hay datos LEÍDOS del chip
     private volatile String lastReadFile = READ_DUMP_FILE; // archivo del último read exitoso
     private final ChipSelection chipSelection = new ChipSelection();
+    private volatile boolean usbReady = false; // a USB programmer is connected and usable
+    private volatile boolean operationRunning = false; // a flashrom process is running
+    private volatile Runnable afterErase = null; // write queued behind "Erase first"
     private volatile boolean dumpExported = true; // false mientras el último dump no se guardó con SAVE ROM
 
     // API para Visor Hexadecimal (Anuncio al regresar)
@@ -285,6 +289,9 @@ public class MainActivity extends AppCompatActivity {
         btnClearLogs = findViewById(R.id.btnClearLogs);
         btnAbort = findViewById(R.id.btnAbort);
         cbVerifyWrite = findViewById(R.id.cbVerifyWrite);
+        cbEraseFirst = findViewById(R.id.cbEraseFirst);
+        btnCommandToggle = findViewById(R.id.btnCommandToggle);
+        scrollControls = findViewById(R.id.scrollControls);
         etCustomCommand = findViewById(R.id.etCustomCommand);
 
         btnAbort.setOnClickListener(v -> flashromExecutor.abort());
@@ -316,11 +323,8 @@ public class MainActivity extends AppCompatActivity {
                         MainActivity.this.log("════════════════════════════════════════");
                     }
 
-                    btnProbe.setEnabled(true);
-                    btnVerify.setEnabled(true);
-                    btnRead.setEnabled(true);
-                    btnWrite.setEnabled(true);
-                    btnEraseChip.setEnabled(true);
+                    usbReady = true;
+                    updateButtonStates();
 
                     selectedProgrammer = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_PROGRAMMER, "ch341a_spi");
                     if (selectedProgrammer == null || selectedProgrammer.trim().isEmpty()) {
@@ -341,11 +345,9 @@ public class MainActivity extends AppCompatActivity {
                 MainActivity.this.runOnUiThread(() -> {
                     tvStatus.setText(getString(R.string.str_estado_usb_desc));
                     tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(MainActivity.this, R.color.text_secondary));
-                    btnProbe.setEnabled(false);
-                    btnVerify.setEnabled(false);
-                    btnRead.setEnabled(false);
-                    btnWrite.setEnabled(false);
-                    btnEraseChip.setEnabled(false);
+                    usbReady = false;
+                    afterErase = null;
+                    updateButtonStates();
                     MainActivity.this.log(getString(R.string.str_log_usb_disconnected));
                 });
             }
@@ -366,20 +368,31 @@ public class MainActivity extends AppCompatActivity {
             public void onProcessStarted() {
                 MainActivity.this.runOnUiThread(() -> {
                     if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
-                        if (btnAbort != null) btnAbort.setVisibility(View.VISIBLE);
-                        if (progressOperation != null) progressOperation.setVisibility(View.VISIBLE);
+                        setOperationRunning(true);
                     }
                 });
             }
 
             @Override
             public void onProcessFinished(int exitCode, String[] args) {
+                // "Erase first": the write waits behind the erase and only runs if it worked.
+                final Runnable next = afterErase;
+                afterErase = null;
+                final boolean chainWrite = next != null && exitCode == 0 && isEraseRun(args);
                 MainActivity.this.runOnUiThread(() -> {
                     if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
-                        if (btnAbort != null) btnAbort.setVisibility(View.GONE);
-                        if (progressOperation != null) progressOperation.setVisibility(View.INVISIBLE);
+                        setOperationRunning(false);
+                        if (!chainWrite) {
+                            showOperationResult(exitCode);
+                        }
+                        if (next != null && !chainWrite) {
+                            MainActivity.this.log(getString(R.string.str_log_write_skipped));
+                        }
                     }
                 });
+                if (chainWrite) {
+                    MainActivity.this.runOnUiThread(next);
+                }
 
                 if (MainActivity.this.isDestroyed() || MainActivity.this.isFinishing()) {
                     if (usbController != null) {
@@ -395,6 +408,7 @@ public class MainActivity extends AppCompatActivity {
                         if ("-r".equals(args[i]) && i + 1 < args.length) {
                             String readFile = args[i + 1];
                             hasReadData = true;
+                            updateButtonStates();
                             lastReadFile = readFile;
                             SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
                             editor.putString(KEY_BIOS_SOURCE, "Leído del chip (" + selectedProgrammer + ")");
@@ -422,8 +436,8 @@ public class MainActivity extends AppCompatActivity {
                     if (MainActivity.this.isFinishing() || MainActivity.this.isDestroyed()) {
                         return;
                     }
-                    if (btnAbort != null) btnAbort.setVisibility(View.GONE);
-                    if (progressOperation != null) progressOperation.setVisibility(View.INVISIBLE);
+                    setOperationRunning(false);
+                    setOperationLabel(getString(R.string.str_op_idle));
                     String[] items = suggestedChips.toArray(new String[0]);
                     // NOTE: do not call setMessage() here. AlertController only
                     // attaches the ListView to the content panel when the message
@@ -442,7 +456,8 @@ public class MainActivity extends AppCompatActivity {
                             newArgs.add(chosenChip);
                             executeCustomFlashromCommand("flashrom " + String.join(" ", newArgs));
                         })
-                        .setNegativeButton(R.string.str_cancelar, null)
+                        .setNegativeButton(R.string.str_cancelar, (d, w) -> afterErase = null)
+                        .setOnCancelListener(d -> afterErase = null)
                         .show();
                 });
             }
@@ -465,22 +480,28 @@ public class MainActivity extends AppCompatActivity {
 
         // Si el programador es dummy, habilitar botones sin necesidad de USB
         if (isDummyProgrammer()) {
-            btnProbe.setEnabled(true);
-            btnVerify.setEnabled(true);
-            btnRead.setEnabled(true);
-            btnWrite.setEnabled(true);
-            btnEraseChip.setEnabled(true);
+            updateButtonStates();
         }
         setupLogCopySupport();
 
         layoutAdvanced = findViewById(R.id.layoutAdvanced);
-        tvAdvancedToggle = findViewById(R.id.tvAdvancedToggle);
         progressOperation = findViewById(R.id.progressOperation);
-        tvAdvancedToggle.setOnClickListener(v -> {
+        // The command line is folded away; opening it hides the action buttons so the
+        // prompt sits right above the keyboard and the terminal keeps its room.
+        btnCommandToggle.setOnClickListener(v -> {
             boolean show = layoutAdvanced.getVisibility() != View.VISIBLE;
             layoutAdvanced.setVisibility(show ? View.VISIBLE : View.GONE);
-            tvAdvancedToggle.setText(show ? R.string.str_advanced_hide : R.string.str_advanced_show);
+            scrollControls.setVisibility(show ? View.GONE : View.VISIBLE);
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (show) {
+                etCustomCommand.requestFocus();
+                if (imm != null) imm.showSoftInput(etCustomCommand, 0);
+            } else if (imm != null) {
+                imm.hideSoftInputFromWindow(etCustomCommand.getWindowToken(), 0);
+            }
         });
+        updateButtonStates();
 
         log(getString(R.string.str_log_started));
 
@@ -630,11 +651,23 @@ public class MainActivity extends AppCompatActivity {
             if (cbVerifyWrite != null && !cbVerifyWrite.isChecked()) {
                 msg.append(getString(R.string.str_confirm_write_no_verify));
             }
+            final boolean eraseFirst = cbEraseFirst != null && cbEraseFirst.isChecked();
+            if (eraseFirst) {
+                msg.append(getString(R.string.str_confirm_write_erase_first));
+            }
             // Ask first, then prepare the programmer: serial programmers sync with a
             // timeout, which must not run while the dialog is waiting for the user.
             confirm(R.string.str_confirm_write_title, msg.toString(), R.string.str_yes_write,
-                    () -> ensureProgrammerThenRun(
-                            () -> executeFlashromTask("-p", selectedProgrammer, "-w", LOADED_IMAGE_FILE)));
+                    () -> ensureProgrammerThenRun(() -> {
+                        if (eraseFirst) {
+                            log(getString(R.string.str_log_erase_then_write));
+                            afterErase = () -> executeFlashromTask("-p", selectedProgrammer, "-w", LOADED_IMAGE_FILE);
+                            executeFlashromTask("-p", selectedProgrammer, "--erase");
+                        } else {
+                            afterErase = null;
+                            executeFlashromTask("-p", selectedProgrammer, "-w", LOADED_IMAGE_FILE);
+                        }
+                    }));
         });
 
         btnExport.setOnClickListener(v -> {
@@ -688,6 +721,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnEraseChip.setOnClickListener(v -> {
+            afterErase = null; // a stand-alone erase must never trigger a queued write
             new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.str_confirm_erase_title)
                     .setMessage(R.string.str_confirm_erase_msg)
@@ -705,6 +739,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnRunCustomCommand.setOnClickListener(v -> {
+            afterErase = null;
             String rawCommand = etCustomCommand.getText() == null ? "" : etCustomCommand.getText().toString().trim();
             if (rawCommand.isEmpty()) {
                 log(getString(R.string.str_log_write_command_help));
@@ -955,6 +990,7 @@ public class MainActivity extends AppCompatActivity {
             editor.putString(KEY_BIOS_SOURCE, "Importado: " + fileName + " (" + sizeStr + ")");
             editor.putString(KEY_LAST_READ_FILE, "bios.bin");
             editor.apply();
+            updateButtonStates();
         } catch (Exception e) {
             log(getString(R.string.str_log_err_copy_storage, e.getMessage()));
         }
@@ -989,6 +1025,7 @@ public class MainActivity extends AppCompatActivity {
                 .remove(KEY_LAST_READ_FILE)
                 .remove(KEY_DUMP_EXPORTED)
                 .apply();
+        updateButtonStates();
 
         if (notifyUser) {
             if (anyDeleted) {
@@ -1076,14 +1113,11 @@ public class MainActivity extends AppCompatActivity {
             log(getString(R.string.str_log_prog_modified_settings, selectedProgrammer));
             // Habilitar botones si es dummy (no requiere USB)
             if (isDummyProgrammer()) {
-                btnProbe.setEnabled(true);
-                btnVerify.setEnabled(true);
-                btnRead.setEnabled(true);
-                btnWrite.setEnabled(true);
-                btnEraseChip.setEnabled(true);
+                updateButtonStates();
                 log(getString(R.string.str_log_dummy_mode_active));
             }
         }
+        updateButtonStates();
     }
 
     @Override
@@ -1159,6 +1193,7 @@ public class MainActivity extends AppCompatActivity {
         log("$ flashrom " + String.join(" ", args));
 
         refreshUsbConnection(detectedSerialProg != null);
+        showOperation(args);
         flashromExecutor.execute(preferredFlashromBin, args, usbController.getCurrentFd(),
                 UsbController.needsPtyBridge(detectedSerialProg != null ? detectedSerialProg : ""),
                 detectedSerialProg != null ? detectedSerialProg : "");
@@ -1238,6 +1273,7 @@ public class MainActivity extends AppCompatActivity {
         resolvedArgs = finalArgsList.toArray(new String[0]);
 
         refreshUsbConnection(UsbController.needsPtyBridge(selectedProgrammer));
+        showOperation(resolvedArgs);
         flashromExecutor.execute(preferredFlashromBin, resolvedArgs, usbController.getCurrentFd(),
                 UsbController.needsPtyBridge(selectedProgrammer), selectedProgrammer);
     }
@@ -1416,17 +1452,90 @@ public class MainActivity extends AppCompatActivity {
         fileOrDirectory.delete();
     }
 
-    private void setButtonsEnabled(boolean enabled) {
-        btnProbe.setEnabled(enabled);
-        btnVerify.setEnabled(enabled);
-        btnRead.setEnabled(enabled);
-        btnWrite.setEnabled(enabled);
-        btnEraseChip.setEnabled(enabled);
-        btnConnect.setEnabled(enabled);
-        btnImport.setEnabled(enabled);
-        btnExport.setEnabled(enabled);
-        btnRunCustomCommand.setEnabled(enabled);
-        etCustomCommand.setEnabled(enabled);
+    private boolean hasLoadedImage() {
+        File image = new File(getFilesDir(), LOADED_IMAGE_FILE);
+        return image.exists() && image.length() > 0;
+    }
+
+    /**
+     * One place decides which buttons can be used, following the workflow: a connected
+     * programmer is needed to touch the chip, a loaded image to write, an image or a dump
+     * to verify, a dump to save. Everything except Stop is locked while a process runs.
+     */
+    private void updateButtonStates() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(this::updateButtonStates);
+            return;
+        }
+        if (btnProbe == null || btnWrite == null || btnExport == null) {
+            return;
+        }
+        boolean dummy = isDummyProgrammer();
+        boolean chipReady = (usbReady || dummy) && !operationRunning;
+        // The dummy programmer checks its own files, so it is not gated here.
+        boolean canWrite = chipReady && (dummy || hasLoadedImage());
+        boolean canVerify = chipReady && (dummy || pickVerifyFile() != null);
+        btnProbe.setEnabled(chipReady);
+        btnRead.setEnabled(chipReady);
+        btnEraseChip.setEnabled(chipReady);
+        btnWrite.setEnabled(canWrite);
+        btnVerify.setEnabled(canVerify);
+        btnExport.setEnabled(!operationRunning && hasReadData);
+        btnImport.setEnabled(!operationRunning);
+        btnConnect.setEnabled(!operationRunning);
+        btnRunCustomCommand.setEnabled(!operationRunning);
+        btnQuickClear.setEnabled(!operationRunning);
+        if (cbEraseFirst != null) cbEraseFirst.setEnabled(!operationRunning);
+        if (cbVerifyWrite != null) cbVerifyWrite.setEnabled(!operationRunning);
+    }
+
+    /** Progress panel: Stop is live and the bar moves only while a process runs. */
+    private void setOperationRunning(boolean running) {
+        operationRunning = running;
+        if (btnAbort != null) btnAbort.setEnabled(running);
+        if (progressOperation != null) {
+            progressOperation.setIndeterminate(running);
+            if (!running) progressOperation.setProgress(0);
+        }
+        updateButtonStates();
+    }
+
+    private void setOperationLabel(String label) {
+        if (tvOperationStatus == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            tvOperationStatus.setText(label);
+        } else {
+            runOnUiThread(() -> tvOperationStatus.setText(label));
+        }
+    }
+
+    private void showOperation(String[] args) {
+        int res = R.string.str_op_command;
+        boolean hasProgrammer = false;
+        for (String a : args) {
+            if ("--erase".equals(a) || "-E".equals(a)) { res = R.string.str_op_erase; break; }
+            if ("-w".equals(a)) { res = R.string.str_op_write; break; }
+            if ("-r".equals(a)) { res = R.string.str_op_read; break; }
+            if ("-v".equals(a)) { res = R.string.str_op_verify; break; }
+            if ("-p".equals(a)) hasProgrammer = true;
+        }
+        if (res == R.string.str_op_command && hasProgrammer && args.length <= 4) {
+            res = R.string.str_op_identify; // "-p <prog>" (plus a remembered -c) only probes
+        }
+        setOperationLabel(getString(res));
+    }
+
+    private void showOperationResult(int exitCode) {
+        setOperationLabel(exitCode == 0
+                ? getString(R.string.str_op_done)
+                : getString(R.string.str_op_failed, exitCode));
+    }
+
+    private static boolean isEraseRun(String[] args) {
+        for (String a : args) {
+            if ("--erase".equals(a) || "-E".equals(a)) return true;
+        }
+        return false;
     }
 
     @Override
